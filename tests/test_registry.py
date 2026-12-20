@@ -29,6 +29,7 @@ def test_select_schedule_filtering():
 
 
 def test_twitter_requires_key(monkeypatch, make_source):
+    monkeypatch.delenv("SORSA_API_KEY", raising=False)
     monkeypatch.delenv("TWITTERAPI_IO_KEY", raising=False)
     src = make_source(id="x-macro", method="twitter", url="", handles=["someone"])
     wanted, skipped = select_sources([src], edition="morning")
@@ -38,6 +39,16 @@ def test_twitter_requires_key(monkeypatch, make_source):
     monkeypatch.setenv("TWITTERAPI_IO_KEY", "test-key")
     wanted, skipped = select_sources([src], edition="morning")
     assert len(wanted) == 1
+
+
+def test_sorsa_requires_explicit_groups(monkeypatch, make_source):
+    monkeypatch.delenv("TWITTERAPI_IO_KEY", raising=False)
+    monkeypatch.setenv("SORSA_API_KEY", "test")
+    monkeypatch.delenv("SORSA_SOURCE_IDS", raising=False)
+    src = make_source(id="x-macro", method="twitter", url="", handles=["someone"])
+    assert not select_sources([src], edition="morning")[0]
+    monkeypatch.setenv("SORSA_SOURCE_IDS", "x-other, x-macro")
+    assert select_sources([src], edition="morning")[0] == [src]
 
 
 def test_validation_rejects_bad_method(make_source):

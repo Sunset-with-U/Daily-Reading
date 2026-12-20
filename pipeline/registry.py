@@ -139,6 +139,14 @@ def _validate(src: SourceConfig, seen_ids: set[str]) -> None:
         raise ValueError(f"源 `{src.id}`: 缺少 url")
 
 
+def sorsa_key_for(source_id: str) -> str:
+    """Require both a separate key and an explicit list of metered groups."""
+    groups = os.environ.get("SORSA_SOURCE_IDS", "").split(",")
+    if source_id and source_id in {g.strip() for g in groups}:
+        return os.environ.get("SORSA_API_KEY", "").strip()
+    return ""
+
+
 def select_sources(
     sources: list[SourceConfig],
     edition: str,
@@ -175,9 +183,9 @@ def select_sources(
             skipped.append(FetchResult(src.id, status="skipped",
                                        error=f"schedule={src.schedule}, 当前班次={edition}"))
             continue
-        if src.method == "twitter" and not has_x_key:
+        if src.method == "twitter" and not (has_x_key or sorsa_key_for(src.id)):
             skipped.append(FetchResult(src.id, status="skipped",
-                                       error="未配置 TWITTERAPI_IO_KEY，X 拉取未启用"))
+                                       error="未配置 X 数据源，跳过该组"))
             continue
         wanted.append(src)
     return wanted, skipped
